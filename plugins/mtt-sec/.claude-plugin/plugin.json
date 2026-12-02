@@ -1,0 +1,11 @@
+{
+  "name": "mtt-sec",
+  "displayName": "MTT Security",
+  "version": "0.1.0",
+  "description": "Defensive, read-only security audit of Macro Tech Titan's own apps: secrets, database RLS, dependencies, auth, live surface, and env leakage. Proposes fixes as diffs; applies nothing without approval.",
+  "author": {
+    "name": "Macro Tech Titan"
+  },
+  "license": "UNLICENSED",
+  "keywords": ["security", "audit", "defensive", "rls", "gitleaks", "supabase"]
+}

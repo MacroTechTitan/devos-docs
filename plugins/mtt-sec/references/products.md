@@ -47,8 +47,33 @@ Accepted-risk IDs use `<PREFIX>-AR-<n>` and carry the date the owner accepted th
     Gmail push, Graph webhook, OpenClaw callback
   - `/api/mcp` and `/.well-known/oauth-*` (bearer/OAuth, `cors *` without credentials)
   - `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID`, `VITE_SENTRY_DSN` in the client bundle
-- **Accepted risks:** none yet. Candidates from the 2026-11-29 first scan are listed in
-  `C:\Dev\chat\security_dealmatch.txt` under SUSPECTED FALSE POSITIVES, awaiting confirmation.
+- **Accepted risks** (accepted by owner 2026-12-02, from the first scan's FP-1..FP-9 in
+  `C:\Dev\chat\security_dealmatch.txt`). Scans list matches under "Accepted (not re-raised)".
+  Re-raise one if its scope changes (new file, real-length key, code starts calling the API).
+  - DM-AR-1: gitleaks `stripe-access-token` / `jwt` in redaction-test fixtures:
+    `artifacts/api-server/src/__tests__/{error-reports,activity-log,activity-client-events}.pglite.test.ts`,
+    `artifacts/api-server/src/lib/activity/registry.test.ts`, `artifacts/deal-match-ai/src/lib/activity.test.ts`.
+  - DM-AR-2: gitleaks `curl-auth-header` on placeholder headers (`Bearer YOUR_API_KEY`, `{API_KEY}`,
+    `x-api-key: YOUR_API_KEY`) in `artifacts/deal-match-ai/src/pages/{api-docs,admin,email-verifier}.tsx`,
+    `artifacts/api-server/EMAIL_VERIFIER.md`, and inside `backup.tar.gz`.
+  - DM-AR-3: gitleaks `linkedin-client-id` / `linkedin-client-secret` on field names
+    (`investorLinkedIn`, `firmlinkedin`, ...) in `routes/investors.ts`, `routes/admin/investors-master.ts`,
+    `lib/deal-feed/{linkedin,render}.ts`, `routes/routes.ts`, `free-enrich-sources.ts`, `pages/admin.tsx`
+    (and their older `client/` paths in history).
+  - DM-AR-4: gitleaks `generic-api-key` in test files: `byo-keys.pglite.test.ts`,
+    `integrations-hub.pglite.test.ts`, `visual-artists.pglite.test.ts`, `datasets/gov/sam-entities.test.ts`,
+    `pages/data-providers.test.tsx`.
+  - DM-AR-5: `VITE_AUTH0_CLIENT_ID` in `.replit` (current line 67, history line 42): public SPA client ID.
+  - DM-AR-6: gitleaks `generic-api-key` in `formd-insiders.tsx:242` (`.migration-backup/client/...`,
+    history `client/src/pages/formd-insiders.tsx`): not deployed. Does not cover DM-SEC-3
+    (`WIDGET_API_KEY` in history), which stays an open finding until rotated or accepted separately.
+  - DM-AR-7: client-bundle pattern matches that are redaction regexes, a PEM format check, an
+    `sk-ant-` input placeholder, "SLOVAKIA", and the `TOKEN_ENCRYPTION_KEY` UI label.
+  - DM-AR-8: transitive advisories with no reachable call path: lodash (`_.template`, `_.unset` via
+    `@auth0/auth0-spa-js`), brace-expansion (via exceljs > archiver), axios / form-data /
+    follow-redirects (via `@sendgrid/client`, fixed host). Re-check on any upgrade of those parents.
+  - DM-AR-9: unanchored `*.replit.dev` / `*.repl.co` CORS regexes in `lib/cors-origins.ts`, active only
+    when `NODE_ENV != production` (verified live 2026-11-28: foreign origins not reflected).
 - **Notes:** repo has a tracked `backup.tar.gz` at the root and a `.migration-backup/`
   tree (old Replit code, not deployed). Production code is `artifacts/` + `lib/`.
 

@@ -74,6 +74,10 @@ Accepted-risk IDs use `<PREFIX>-AR-<n>` and carry the date the owner accepted th
     follow-redirects (via `@sendgrid/client`, fixed host). Re-check on any upgrade of those parents.
   - DM-AR-9: unanchored `*.replit.dev` / `*.repl.co` CORS regexes in `lib/cors-origins.ts`, active only
     when `NODE_ENV != production` (verified live 2026-11-28: foreign origins not reflected).
+  - DM-AR-10 (accepted 2026-12-07, was finding DM-SEC-3): `WIDGET_API_KEY` hard-coded in
+    `client/src/pages/insiders.tsx:8`, commit `476d47d4` (2026-02-26), git history only. Accepted as a
+    publishable client-side widget key; not rotated. Re-raise if the key reappears in current source
+    or the provider treats it as a secret.
 - **Notes:** repo has a tracked `backup.tar.gz` at the root and a `.migration-backup/`
   tree (old Replit code, not deployed). Production code is `artifacts/` + `lib/`.
 

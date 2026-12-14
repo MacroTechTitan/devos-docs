@@ -105,6 +105,7 @@
           "architecture/plugin-system",
           "architecture/data-model",
           "architecture/authentication",
+          "architecture/domain-verification",
           "architecture/multi-tenancy",
           "architecture/integrations",
           "architecture/observability",

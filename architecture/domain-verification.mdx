@@ -1,0 +1,134 @@
+---
+title: "Domain Ownership Verification"
+description: "The reusable pattern every MTT platform uses to prove a user controls a domain before acting on it — without ever holding the user's DNS or hosting credentials."
+---
+
+<Info>
+**Status: Current** in TitanShield (shield.macrotechtitan.com) for DNS TXT and file methods,
+provider detection and auto-check. **Planned** for one-click Domain Connect, pending template
+onboarding with DNS providers. Every MTT platform that acts on a customer domain MUST adopt this
+pattern rather than invent its own.
+</Info>
+
+## Purpose
+
+Some features are only safe to run against a domain the user controls: deep security scans,
+continuous monitoring, sending email as the domain, hosting a site on it, publishing trust pages
+about it. This pattern establishes ownership with evidence only the domain's controller can
+create, and it does so without the platform ever receiving the user's DNS, registrar, or hosting
+credentials.
+
+<Note>
+**We never hold the keys.** No field, form, API, or connector in any MTT platform accepts a DNS
+provider token, registrar login, or hosting credential for the purpose of verification. Proof is
+placed by the owner, in their own account, and we only read what is publicly resolvable.
+</Note>
+
+## Used by
+
+| Platform | Use |
+| --- | --- |
+| TitanShield | Gate deep scans and website monitoring |
+| Maximus framework | Shared module for any Maximus-based app that acts on a customer domain |
+| Future MTT platforms | Custom domains, email sending domains, trust/status pages |
+
+## Methods
+
+A platform MUST offer methods 1 and 2, SHOULD offer method 3 once onboarded, and MUST NOT offer
+any method that requires the platform to hold the user's credentials.
+
+| # | Method | Evidence | Who places it |
+| --- | --- | --- | --- |
+| 1 | DNS TXT record | `<platform>-verify=<token>` on the apex (`@`) | Owner, in their DNS provider |
+| 2 | Well-known file | `https://<domain>/.well-known/<platform>-verify.txt` containing the token | Owner, on their web host |
+| 3 | Domain Connect (one-click) | The same TXT record, applied by the DNS provider after the owner approves it in the provider's own UI | Owner approves; provider applies |
+
+### Token rules
+
+- Random, at least 128 bits, single-use, bound to one domain and one account.
+- Expires 7 days after issue if unverified.
+- Verification lapses after 90 days and must be re-proven; features that depend on it pause and
+  the owner is notified.
+- Tokens are shown to the owner only. They are not secrets, but they are never logged alongside
+  other users' data.
+
+## User experience
+
+1. **Add domain.** Normalize to the registrable hostname; reject IP literals and internal names.
+2. **Detect provider.** Resolve the domain's NS records and map them to a known DNS provider, or
+   "Other". Store the provider on the domain record.
+3. **Guided instructions.** Show provider-specific steps (what to type in the host/name field,
+   where the TXT record goes) and a link to that provider's official DNS help or management page.
+   Links MUST come from the provider's own documentation; when unsure, link the help article,
+   never a guessed deep link.
+4. **Copy buttons** for record type, name/host and value. Offer the file method with a
+   downloadable file containing the token.
+5. **One-click, when available.** If the provider supports our Domain Connect template, show
+   "Verify automatically" (method 3). Hide it otherwise — never show a button that will fail.
+6. **Auto-check.** While the verification card is open, re-check on an interval (30 s, up to
+   30 min, paused when the tab is hidden, within rate limits) and flip to Verified without the
+   user clicking anything. Keep a manual Verify button. Tell the user propagation can take
+   minutes to hours.
+
+## Verification check (server-side)
+
+- DNS: query TXT over DNS-over-HTTPS with a fallback resolver; accept an exact match of the
+  expected value among the domain's TXT records.
+- File: HTTPS GET of the fixed well-known path only; reject redirects to another host; 10 s
+  timeout; small size cap; resolve the host and refuse private, link-local, loopback and
+  cloud-metadata addresses before connecting.
+- Rate-limit verification attempts per account and per domain.
+- Record every verification, lapse and revocation in the audit log.
+- A domain on the platform blocklist cannot be added or verified.
+
+## Domain Connect (method 3)
+
+Domain Connect is an open, IETF-track standard in which a service provider publishes a template
+of DNS changes, DNS providers onboard that template, and owners approve its application inside
+their DNS provider's UI. The platform never touches the owner's DNS account.
+
+| Item | MTT value |
+| --- | --- |
+| providerId | `macrotechtitan.com` |
+| serviceId | `<platform>-verify` (e.g. `titanshield-verify`) |
+| Records | One TXT, host `@`, data `<platform>-verify=%token%` |
+| Flow | Synchronous, signed request |
+| syncPubKeyDomain | `dckey.macrotechtitan.com` (public key published in DNS) |
+| Signing key | Private key held only as a backend secret; never in source |
+| redirect_uri | Same-origin path back into the platform's app only |
+
+Onboarding is manual per DNS provider and takes time. Until a provider has approved the
+template, method 3 is hidden for that provider and methods 1–2 remain the path.
+
+## Failure modes
+
+| What breaks | Under what pressure | Early signal | Usual remedy |
+| --- | --- | --- | --- |
+| DNS-over-HTTPS resolver unreachable | Resolver outage or egress block | Verification errors spike across all providers | Fallback resolver; show honest "could not check" state, never "failed" |
+| Owner adds record at wrong host | Provider UIs differ on `@` vs full name | Repeated failed checks for one domain | Provider-specific guidance; show what we actually see in DNS |
+| Stale verification used for a sensitive action | Domain sold or transferred | Lapse date passed | 90-day re-verification; pause dependent features |
+| Verification endpoint abused for probing | Attacker adds arbitrary domains | High add/verify rate from one account | Rate limits, blocklist, audit log |
+
+## When not to use this
+
+- Proving control of an email address or a mailbox — use a confirmation link, not DNS.
+- Proving control of a private/internal domain that does not resolve publicly — no method here
+  can see it; such features require a self-hosted component instead.
+
+## Implementation checklist
+
+- [ ] Methods 1 and 2 with token rules above
+- [ ] Provider detection and guided instructions with verified links only
+- [ ] Copy buttons and downloadable file
+- [ ] Auto-check with interval, timeout and tab-visibility pause
+- [ ] Server-side checks with SSRF protections and rate limits
+- [ ] Audit log entries for verify, lapse, revoke
+- [ ] 90-day re-verification and dependent-feature pause
+- [ ] Domain Connect discovery + signed apply URL, hidden unless key and provider support exist
+- [ ] Tests for each of the above
+
+## Version history
+
+| Version | Date | Change |
+| --- | --- | --- |
+| 1.0 | 2026-12-14 | Initial pattern, extracted from TitanShield. |

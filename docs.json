@@ -109,7 +109,8 @@
           "architecture/multi-tenancy",
           "architecture/integrations",
           "architecture/observability",
-          "architecture/deployment"
+          "architecture/deployment",
+          "architecture/multi-shell-distribution"
         ]
       },
       {

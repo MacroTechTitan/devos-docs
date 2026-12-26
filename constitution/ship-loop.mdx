@@ -1,0 +1,137 @@
+---
+title: "Ship Loop"
+description: "How agents get work from pull request to live, so finished work ships instead of piling up waiting on the owner."
+---
+
+<Info>
+**Status: Current.** Binding on every agent (Claude, Claude Code, Perplexity Computer, Codex)
+working on a Macro Tech Titan repository or site. Companion to
+[Build Right](/constitution/build-right), which governs whether work is correct; this page
+governs how correct work reaches production. Also published as the `mtt-ship-loop` skill.
+</Info>
+
+## Purpose
+
+On 2026-12-26 Macro Tech Titan had 13 open pull requests across four repositories, the oldest
+from June, and a website update accepted in its builder but never published. Every item was
+waiting on one person, through instructions that did not carry their own context. This page
+fixes the causes:
+
+| Cause seen | Rule that fixes it |
+| --- | --- |
+| Agents keep opening PRs while earlier ones wait | Work-in-progress limit (SL-1) |
+| Stacked PRs merge into each other instead of the default branch | No stacking (SL-2) |
+| Merge commands pasted into sessions that lack the steps ("what is step 6?") | Self-contained hand-offs (SL-3) |
+| One approval request per PR, spread across chats | One ship queue, one batch approval (SL-4, SL-5) |
+| "Merged" or "accepted" reported as done while the site still shows the old version | Done means live (SL-6) |
+
+## Scope
+
+Applies to: every pull request, deploy, builder publish (Lovable, Vercel, Render), and app-store
+or extension-store release an agent prepares.
+
+Does not apply to: content the owner sends himself, and dependency bumps opened by bots, which
+are triaged in the queue like any other item but never merged without a passing build.
+
+## The rules
+
+### SL-1 — Work-in-progress limit
+
+An agent **MUST NOT** have more than **three** of its own pull requests open per repository.
+At the limit, its next task is getting one of them shipped or closed, not starting new work.
+Draft PRs count. A PR untouched for 14 days **MUST** be raised in the next queue report with a
+recommendation: ship, rebase, or close.
+
+### SL-2 — No stacking
+
+Every branch **MUST** start from the current default branch, and every PR **MUST** target it.
+When work depends on an unmerged PR, the agent waits, or puts both changes in one PR. If a
+stacked PR exists anyway, the agent retargets it to the default branch before asking for
+approval (`gh pr edit N --base main`), because merging it otherwise lands it in the old branch
+and nothing reaches production.
+
+### SL-3 — Self-contained hand-offs
+
+Any instruction given to another session (a paste for Claude Code, a handoff file, an issue
+comment) **MUST** contain every step needed to finish, in order, with the repository, branch,
+expected checks and verification. It **MUST NOT** refer to steps that exist only in another
+chat ("then do step 6"). One paste, one complete job.
+
+### SL-4 — One ship queue
+
+The agent keeps one queue of everything ready to ship, refreshed from live sources (the GitHub
+API, the builder's draft list, deploy status) at the start of each session and before every
+report. Each row records:
+
+| Field | Content |
+| --- | --- |
+| Item | Repo and PR number, or builder draft |
+| Risk class | A, B or C (SL-5) |
+| Checks | Green, red, or none, read from the PR, not remembered |
+| Order | Which items must ship before others |
+| Verify | The live URL or command that proves it shipped |
+| Recommendation | Ship, fix, rebase, or close, with one line of reason |
+
+The queue is reported as one list, oldest first, never as separate requests per PR.
+
+### SL-5 — Approval by batch and by risk
+
+Every item gets one risk class:
+
+| Class | What it covers | Approval |
+| --- | --- | --- |
+| A | Docs, catalog and count syncs, CI and tests, files the agent generated from a script | The owner may grant standing approval per repository: merge when checks are green |
+| B | Application code, UI, dependency bumps, builder edits | One approval for the whole batch the agent lists ("ship 1-4") |
+| C | Database migrations, production data, secrets and env vars, payments, deletions, public posts and sends, store releases | Each item approved on its own, with its rollback stated |
+
+Standing approvals are recorded in the repository's `CLAUDE.md` with the date and the owner's
+words; an agent **MUST NOT** assume one. Without a standing approval, class A joins the batch.
+After approval, the agent ships the whole batch itself in the stated order and stops only on a
+failure.
+
+### SL-6 — Done means live
+
+An item is done only when the change is verified where users see it: the deploy is green and
+the live URL, raw HTML, API response or store listing shows the new version. Merged, accepted
+in a builder, or "deploy triggered" is reported as exactly that, not as done. A builder change
+that is accepted but unpublished is listed in the queue until it is published and checked.
+
+### SL-7 — Failure path
+
+If a check fails after merge, the agent reverts the merge on the default branch first, waits for
+the revert to deploy green, then reports the root cause and opens a fix PR. It never leaves
+production broken while it investigates.
+
+## Procedure
+
+1. **Refresh the queue.** List open PRs, their checks and base branches for every repository in
+   scope; list unpublished builder drafts; read deploy status.
+2. **Clean it.** Retarget stacked PRs (SL-2), rebase conflicted ones, and recommend closing
+   anything superseded or stale.
+3. **Report it once.** One list with risk class, checks, order and recommendation, plus the one
+   message the owner needs to send to approve it ("ship A and B items 1-5").
+4. **Ship it.** After approval: merge in order, watch each deploy, verify live (SL-6), revert on
+   failure (SL-7).
+5. **Report results.** Per item: merge commit, deploy status, live check result. Then the
+   remaining queue.
+
+## Failure modes
+
+| What breaks | Early signal | Remedy |
+| --- | --- | --- |
+| Queue goes stale | Report cites checks without fetching them | Re-read from the API before every report |
+| Owner approval becomes a bottleneck again | More than five items waiting more than two days | Propose a standing class-A approval or a fixed daily ship time |
+| Batch hides a risky item | A class C item listed inside a batch | Class C is always listed and approved separately |
+| Lane conflicts between agents | Two agents edit the same shared file | Follow the repository's lane table; plumbing owns shared files |
+
+## When not to use this
+
+- Emergency revert of a broken production deploy: revert first (SL-7), report after.
+- A repository with its own documented release process (for example a regulated product):
+  that process wins, and the queue only reports on it.
+
+## Version history
+
+| Date | Change |
+| --- | --- |
+| 2026-12-26 | First version, from the 13-PR backlog across AI-Connect, MaximusAI, devos-docs and TelePath OS |

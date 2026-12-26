@@ -1,0 +1,82 @@
+---
+title: "Multi-Shell Distribution"
+description: "Ship one web codebase as an installable web app, a Chrome extension and (planned) a desktop installer — the pattern behind Maximus PDF."
+---
+
+<Info>
+**Status: Current** for the installable web app and the Chrome extension shells in Maximus PDF
+(MaximusAI repo, `pdf/`, v0.1.0). **Planned** for the desktop installer shell (Tauri, signed,
+GitHub Releases). Use this pattern for any free MTT tool that should be installable without
+writing three apps.
+</Info>
+
+## Purpose
+
+A small tool is most useful where people already are: a browser tab, their toolbar, their desktop.
+Building each as a separate app triples the work and the bugs. This pattern keeps one web codebase
+and wraps it in thin shells, each adding only what its platform requires. All logic, UI and tests
+live in the shared core.
+
+## Used by
+
+| Platform | Shells |
+| --- | --- |
+| Maximus PDF | Web app (installable, offline, opens `.pdf` from the OS), Chrome extension |
+
+## Shells
+
+| Shell | What the shell adds | Build output |
+| --- | --- | --- |
+| Installable web app | Web app manifest (with `file_handlers` so the OS can open files with it), a service worker for offline use, `launchQueue` consumer | `dist/` on Vercel |
+| Chrome extension (MV3) | `manifest.json`, background service worker, `declarativeNetRequest` rules that redirect top-level loads to the bundled page | `dist-extension/` + Web Store zip |
+| Desktop installer (planned) | Tauri wrapper, OS file association, system print dialog, code signing | GitHub Releases |
+
+One Vite config builds both current shells by mode (`vite build` and `vite build --mode extension`).
+Code branches on `import.meta.env.MODE` only where a shell truly differs: no service worker in the
+extension, cookies sent with fetches only in the extension.
+
+## Rules
+
+1. **Local-first.** User files are read on the device. Shells never add an upload path.
+2. **Same core, same tests.** Every shell runs the same Playwright golden paths; the extension is
+   loaded into Chromium in CI, not mocked.
+3. **Hand-off by URL.** Shells pass input to the core as `index.html?file=<url>`. The core reads
+   everything after `file=` raw, because redirect rules can't encode the URL they insert.
+4. **Least permission that works.** Ask only for what the shell's feature needs, and state why in
+   the privacy policy shipped with the repo.
+5. **No account, no tracking, free forever.** Free tools under Maximus follow the Maximus
+   non-negotiables.
+
+## Failure modes
+
+- **Service worker caches user content.** Cache only same-origin app files; files opened from
+  disk never pass through the service worker.
+- **Redirect loop in the extension.** Redirect only `main_frame` loads. The viewer's own fetch is
+  `xmlhttprequest`, so it never re-triggers the rule.
+- **Content-Type rule unsupported.** The `responseHeaders` rule condition needs Chrome 128+; set
+  `minimum_chrome_version` to match.
+- **Local files in the extension.** Chrome blocks extensions from `file://` until the user turns on
+  "Allow access to file URLs"; document it rather than work around it.
+- **Printing a virtualized viewer.** Viewers render only visible content. Render a full print copy
+  (images at print resolution), and free it on `afterprint`, never on a timer.
+
+## When not to use this
+
+- The tool needs server-side work on user data. That's a product with a backend, not a shell.
+- A shell would need capabilities the web core can't express. Build that shell natively instead.
+
+## Implementation checklist
+
+- [ ] One repo, one core, `vite build` modes per shell
+- [ ] Web app: manifest with icons and `file_handlers`; service worker caching app files only
+- [ ] Extension: MV3, background-installed DNR rules, `web_accessible_resources` for the viewer page
+- [ ] `?file=` hand-off read raw, percent-encoded accepted too
+- [ ] Playwright: desktop 1366x768 + mobile, plus the extension loaded in Chromium
+- [ ] `PRIVACY.md`, `LICENSE`, third-party notices in the repo
+- [ ] "Powered by Maximus.macrotechtitan.com" and a link to legal.macrotechtitan.com in the UI
+
+## Version history
+
+| Date | Change |
+| --- | --- |
+| 2026-12-25 | Pattern captured from Maximus PDF v0.1.0 (web app + Chrome extension) |

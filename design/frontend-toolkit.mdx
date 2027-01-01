@@ -1,0 +1,104 @@
+---
+title: "Frontend Design Toolkit"
+description: "Ten third-party skills, MCP servers and references that give a coding agent design direction, UI systems, components, references and frontend implementation: which to use for which job, and what to check first."
+---
+
+<Info>
+**Status: Planned.** Every tool below was checked on 2027-01-01 (repo, license, install path,
+requirements). None has shipped work on an MTT product yet, so each is marked `listed`. The
+registry of record, with pinned commits and install commands, is
+`config/toolkit/frontend-design.json` in the MaximusAI repo. This page holds the rules for using it.
+</Info>
+
+## Purpose
+
+Coding agents write working UI that looks generic. These tools add the parts a frontend team
+brings: a design direction, a system of tokens and components, real references, and a review pass
+before anyone calls it done. DevOS sets which tool to use for which job. Maximus holds the pinned
+list the agent installs from.
+
+## Used by
+
+No MTT product yet. Good first candidates are the marketing sites (Maximus, DevOS, Deal Match) and
+new product screens in AI Connect. An entry moves to `in-use` when it ships work on one of them.
+
+## Pick by job
+
+| Job | First choice | Also consider |
+| --- | --- | --- |
+| Set a design direction for a new page or product | Agentic Design (`agentic-design`) | Universal UI Skills (`ui-master`), Superdesign |
+| Build inside an existing design system or token set | Better Design | Superdesign |
+| Improve a React + Tailwind screen | Better React Web UI | Agentic Design |
+| Review a UI before release | Agentic Design (`agentic-design-review`) | Universal UI Skills (`ui-preflight`), Better Design review rules |
+| Find real components and references | Frontend Inspo MCP | Web Element Repositories |
+| Give a marketing site a distinct look | Sharp Design (one design language) | Scroll World |
+| Cinematic scroll-through landing page | Scroll World | Universal UI Skills (`ui-scroll-storytelling`) |
+| Turn a screenshot or mockup into code | Screenshot to Code | — |
+
+## The ten
+
+| Tool | Kind | License | Runs where | Needs |
+| --- | --- | --- | --- | --- |
+| [Superdesign Skill](https://github.com/superdesigndev/superdesign-skill) | Skill + CLI | MIT | Hosted (superdesign.dev) | Account |
+| [Agentic Design](https://github.com/Hyper-AI-Lab/agentic-design) | Skills (2) | Apache-2.0 | Local | Node 22.20+ to install |
+| [Better Design](https://github.com/marvkr/better-design) | Skill + MCP | MIT | Hosted (better-design.com) | Free key, made at setup |
+| [Better React Web UI](https://github.com/aladicf/better-react-web-ui) | Skills | Custom share-alike | Local | — |
+| [Scroll World](https://github.com/oso95/scroll-world) | Skill | MIT | Local + paid video APIs | Monid or Higgsfield credits, ffmpeg, Python + Pillow |
+| [Sharp Design](https://github.com/ostaver/Sharp-Design) | Skills (11 design languages) | MIT | Local | 128k+ context model |
+| [Frontend Inspo MCP](https://github.com/notsointresting/frontend-inspo-mcp) | MCP server | MIT | Local, fetches from 89 sources | Node 22+ |
+| [Screenshot to Code](https://github.com/abi/screenshot-to-code) | Self-hosted app | MIT | Local (Docker) | An OpenAI, Anthropic or Gemini key |
+| [Web Element Repositories](https://github.com/ZenithFr/web-element-repositories) | Catalog | MIT | Reference only | — |
+| [Universal UI Skills](https://github.com/thakur698/universal-ui-skills) | Skills (26) | MIT | Local | — |
+
+## Rules
+
+1. **Listed, not bundled.** Install from upstream at the pinned commit. Never copy a tool's files
+   into an MTT repo.
+2. **Read before installing.** A third-party skill is instructions your agent will follow. Read
+   its `SKILL.md` before installing it and again before moving the pin.
+3. **One direction skill per project.** Direction skills (Agentic Design, Universal UI, Superdesign,
+   Sharp Design) each impose their own process and tokens. Pick one and record the choice in the
+   Decision Ledger.
+4. **Existing design system wins.** If the product already has a `DESIGN.md` or token set, the
+   tool works inside it. Don't let a skill replace it without a recorded decision.
+5. **Check licenses before shipping output.** Better React Web UI's license requires published
+   copies and forks to stay public and free, so use it as a tool and don't vendor it into a paid
+   product. Code returned by Frontend Inspo MCP carries each source's own license.
+6. **Know what leaves the machine.** Superdesign and Better Design send project context to hosted
+   services. Don't use them on code that must stay private.
+7. **Spend is approved.** Scroll World bills per generated clip. Get a cost estimate and the
+   owner's go before a full build.
+8. **Keys stay with the owner.** API keys go in the owner's own env file, never in a repo, a
+   prompt or chat.
+9. **Real content only.** Design tools generate placeholder copy, names and numbers. Replace all of
+   it with real data or an honest empty state before release
+   ([Build Right](/constitution/build-right)).
+
+## Failure modes
+
+| Failure | Cause | Prevention |
+| --- | --- | --- |
+| Two skills fight over layout and tokens | More than one direction skill installed | Rule 3; uninstall the others |
+| Skill silently ignored in OpenClaw | Multi-line SKILL.md frontmatter | Check `single_line_frontmatter` in the registry; convert first |
+| Behavior changes after an update | Upstream commit moved | Pin; run `check_toolkit.py --drift` and re-read before bumping |
+| Demo copy ships to production | Tool output taken as final | Rule 9; content review in the ship checklist |
+| Unexpected bill | Scroll World run without an estimate | Rule 7 |
+| License problem in a paid product | Vendored share-alike code | Rule 5 |
+
+## When not to use
+
+- Small fixes to an existing screen. Follow the product's own design system instead.
+- Admin and internal tools where consistency matters more than a distinct look.
+- Private code, with the hosted tools (rule 6).
+
+## Implementation checklist
+
+- [ ] Pick the tool for the job from the table above and record the choice in the Decision Ledger.
+- [ ] Read the tool's `SKILL.md` (or README for apps and MCP servers) at the pinned commit.
+- [ ] Install with the command in `config/toolkit/frontend-design.json`.
+- [ ] Confirm what the tool needs (account, key, credits) and that the owner has approved it.
+- [ ] Build, then run a review pass (`agentic-design-review` or `ui-preflight`) at desktop and
+      mobile widths.
+- [ ] Replace every generated placeholder with real content.
+- [ ] Check licenses of any code the tool pulled in.
+- [ ] After it ships, set the entry's status to `in-use` and name the product.

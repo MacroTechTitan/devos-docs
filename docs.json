@@ -133,7 +133,8 @@
           "design/navigation",
           "design/dashboard",
           "design/accessibility",
-          "design/content-style"
+          "design/content-style",
+          "design/frontend-toolkit"
         ]
       },
       {
